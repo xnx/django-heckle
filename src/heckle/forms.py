@@ -4,7 +4,7 @@ from django.core import signing
 from django.core.exceptions import ObjectDoesNotExist
 
 from . import antispam
-from .conf import comments_open, setting
+from .conf import comments_open, display_name, max_depth, need_login, setting
 from .models import Comment
 
 TARGET_SALT = "heckle.target"
@@ -30,7 +30,9 @@ def load_target(token):
 
 
 class CommentForm(forms.Form):
-    name = forms.CharField(max_length=100)
+    # Required, unless the object takes comments only from logged-in users, whose
+    # names (and addresses) come from their accounts.
+    name = forms.CharField(max_length=100, required=False)
     email = forms.EmailField(
         label="Email address",
         required=False,
@@ -76,6 +78,14 @@ class CommentForm(forms.Form):
         if target is None or not comments_open(target):
             raise forms.ValidationError("Comments are closed here.")
         self.target_object = target
+        user = self.user()
+        if need_login(target):
+            if user is None:
+                raise forms.ValidationError("Log in to comment here.")
+            data["name"] = display_name(user)[:100]
+            data["email"] = user.email or ""
+        elif not data.get("name", "").strip() and "name" not in self.errors:
+            self.add_error("name", "This field is required.")
         if data.get("parent"):
             parent = (
                 Comment.objects.for_object(target)
@@ -83,21 +93,32 @@ class CommentForm(forms.Form):
                 .filter(pk=data["parent"])
                 .first()
             )
-            if parent is None or parent.depth + 1 > setting("MAX_DEPTH"):
+            if parent is None or parent.depth + 1 > max_depth(target):
                 raise forms.ValidationError("That comment cannot be replied to.")
             self.parent_comment = parent
         if self.errors or self.request is None or self.is_staff():
             return data
+        # A logged-in commenter was checked at signup, so meets no Turnstile, and is
+        # limited by account rather than by address (which a class may share).
         ip = antispam.client_ip(self.request)
-        if antispam.turnstile_enabled() and not antispam.turnstile_passed(
-            self.request.POST.get("cf-turnstile-response", ""), ip
+        if (
+            user is None
+            and antispam.turnstile_enabled()
+            and not antispam.turnstile_passed(
+                self.request.POST.get("cf-turnstile-response", ""), ip
+            )
         ):
             raise forms.ValidationError("Please confirm that you are not a robot.")
-        if antispam.rate_limited(ip):
+        if antispam.rate_limited(f"user:{user.pk}" if user else ip):
             raise forms.ValidationError(
                 "You have posted several comments in the last hour. Please try again later."
             )
         return data
+
+    def user(self):
+        """The logged-in user who is commenting, or None."""
+        user = getattr(self.request, "user", None)
+        return user if user is not None and user.is_authenticated else None
 
     def is_staff(self):
         user = getattr(self.request, "user", None)

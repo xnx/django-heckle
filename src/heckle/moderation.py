@@ -33,6 +33,20 @@ def comment_for_token(token):
     return Comment.objects.filter(pk=pk).first()
 
 
+def trusted(user):
+    """Whether a logged-in commenter's comments are approved at once: they have at
+    least HECKLE_TRUST_AFTER approved comments."""
+    after = setting("TRUST_AFTER")
+    if user is None or after is None:
+        return False
+    return (
+        Comment.objects.filter(user=user, status=Comment.Status.APPROVED)[
+            :after
+        ].count()
+        >= after
+    )
+
+
 def moderators():
     return list(setting("MODERATORS")) or [email for _, email in settings.MANAGERS]
 

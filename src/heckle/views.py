@@ -3,10 +3,16 @@ from django.views.decorators.http import require_http_methods, require_POST
 
 from . import signals
 from .avatars import avatar_key
-from .conf import setting
+from .conf import need_login, setting
 from .forms import CommentForm
 from .models import Comment
-from .moderation import comment_for_token, notify_moderators, object_url, target_url
+from .moderation import (
+    comment_for_token,
+    notify_moderators,
+    object_url,
+    target_url,
+    trusted,
+)
 from .rendering import link_count
 from .rendering import render as render_markdown
 
@@ -17,6 +23,9 @@ def post_comment(request):
     and goes back to the page it is on."""
     form = CommentForm(request.POST, request=request)
     if not form.is_valid():
+        if form.target_object is not None and need_login(form.target_object):
+            form.fields.pop("name")
+            form.fields.pop("email")
         return render(
             request,
             "heckle/posted.html",
@@ -28,12 +37,14 @@ def post_comment(request):
             status=400,
         )
     data = form.cleaned_data
-    user = request.user if request.user.is_authenticated else None
+    user = form.user()
     status = Comment.Status.PENDING
     if form.is_staff():
         status = Comment.Status.APPROVED
     elif link_count(render_markdown(data["body"])) > setting("MAX_LINKS"):
         status = Comment.Status.SPAM
+    elif trusted(user):
+        status = Comment.Status.APPROVED
     comment = Comment.objects.create(
         target=form.target_object,
         parent=form.parent_comment,
@@ -72,8 +83,7 @@ def moderate(request, token):
     done = None
     if request.method == "POST" and request.POST.get("action") in ACTIONS:
         comment.status = ACTIONS[request.POST["action"]]
-        comment.save(update_fields=["status"])
-        signals.comment_moderated.send(sender=Comment, comment=comment)
+        comment.save(update_fields=["status"])  # which sends comment_moderated
         done = comment.get_status_display()
     return render(
         request,

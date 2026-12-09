@@ -1,10 +1,18 @@
 """The app's settings. A site overrides one by setting HECKLE_<NAME>."""
 
 from django.conf import settings
+from django.utils.module_loading import import_string
 
 DEFAULTS = {
-    # How deep replies may go: 1 allows replies to comments, but not to replies.
+    # How deep replies may go: 1 allows replies to comments, but not to replies. An
+    # object's `comments_max_depth` attribute overrides it.
     "MAX_DEPTH": 1,
+    # A logged-in commenter with at least this many approved comments has the next
+    # approved at once; None holds every comment for approval.
+    "TRUST_AFTER": None,
+    # The dotted path of a function that gives the name shown for a logged-in
+    # commenter (a user); their full name, else their username, if empty.
+    "DISPLAY_NAME": "",
     # Who is emailed about each comment awaiting approval; the site's MANAGERS if
     # empty.
     "MODERATORS": [],
@@ -38,3 +46,24 @@ def comments_open(obj):
     """Whether an object takes comments: it must say so, with a true
     `comments_open` attribute (such as a model field)."""
     return bool(getattr(obj, "comments_open", False))
+
+
+def need_login(obj):
+    """Whether only logged-in users may comment on an object: a true
+    `comments_need_login` attribute says so."""
+    return bool(getattr(obj, "comments_need_login", False))
+
+
+def max_depth(obj):
+    """How deep replies may go on an object: its `comments_max_depth` attribute,
+    else HECKLE_MAX_DEPTH. At 0 replies are flat, and comments are quoted instead."""
+    depth = getattr(obj, "comments_max_depth", None)
+    return setting("MAX_DEPTH") if depth is None else depth
+
+
+def display_name(user):
+    """The name shown for a logged-in commenter."""
+    path = setting("DISPLAY_NAME")
+    if path:
+        return import_string(path)(user)
+    return user.get_full_name() or user.get_username()
