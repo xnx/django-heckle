@@ -5,6 +5,7 @@ from django.db import models
 from django.utils import timezone
 from django.utils.text import Truncator
 
+from . import signals
 from .rendering import render
 
 
@@ -70,4 +71,15 @@ class Comment(models.Model):
     def save(self, *args, **kwargs):
         self.depth = self.parent.depth + 1 if self.parent else 0
         self.body_html = render(self.body)
+        # A change of status, by whatever means (the emailed link, an admin, or
+        # code), is a moderation; a new comment is announced by comment_posted.
+        before = None
+        if self.pk is not None:
+            before = (
+                Comment.objects.filter(pk=self.pk)
+                .values_list("status", flat=True)
+                .first()
+            )
         super().save(*args, **kwargs)
+        if before is not None and before != self.status:
+            signals.comment_moderated.send(sender=Comment, comment=self)

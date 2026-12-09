@@ -1,0 +1,2 @@
+<div class="posts">{% for comment in comments %}{% include "heckle/_comment.html" %}{% endfor %}</div>
+{% if need_login and not user %}<a class="login" href="{{ login_url }}">Log in</a>{% elif open %}{% include "heckle/_form.html" %}{% endif %}

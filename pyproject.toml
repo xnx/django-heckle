@@ -1,6 +1,6 @@
 [project]
 name = "django-heckle"
-version = "0.1.0"
+version = "0.2.0"
 description = "Moderated comments for Django sites: anyone may comment, without an account; every comment waits for approval; bots are kept out."
 readme = "README.md"
 license = "BSD-3-Clause"

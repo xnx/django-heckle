@@ -39,10 +39,11 @@ def form_age(token):
     return time.time() - float(when)
 
 
-def rate_limited(ip):
-    """Counts this comment from the address; True once over the limit for the
-    hour. The address itself is not kept, only a hash of it, in the cache."""
-    key = "heckle:" + hashlib.sha256(ip.encode()).hexdigest()
+def rate_limited(visitor):
+    """Counts this comment from the visitor (an address, or "user:<id>"); True once
+    over the limit for the hour. The address itself is not kept, only a hash of it,
+    in the cache."""
+    key = "heckle:" + hashlib.sha256(visitor.encode()).hexdigest()
     cache.add(key, 0, timeout=60 * 60)
     try:
         count = cache.incr(key)
