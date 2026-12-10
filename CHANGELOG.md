@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 (11 December 2026)
+
+- `HECKLE_MATHS`: maths in TeX (`$…$`, `$$…$$`, `\(…\)`, `\[…\]`) is kept from Markdown and given to the site to typeset, as `math-inline` and `math-display` elements.
+- `manage.py heckle_render` renders every comment's HTML again, after a change to the rendering or its settings.
+- Quotations in comments are styled (a rule down their left side, in the muted colour), as quoting a comment begins with one, and displayed maths scrolls rather than overflowing.
+
 ## 0.2.0 (9 December 2026)
 
 For a forum's threads, and for members' comments.

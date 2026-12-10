@@ -71,6 +71,12 @@ Comments are written in Markdown, of which only paragraphs, emphasis, links, lis
 
 Staff are exempt from the rate limit and from Turnstile. A logged-in commenter meets no Turnstile, having passed whatever checks the site made when they signed up, and is limited by account rather than by IP address, which a class or an office may share. The visitor's IP address is the first in the `X-Forwarded-For` header, else `REMOTE_ADDR`. That is right behind a proxy that replaces the header with the client's address (as Caddy does by default), but behind one that appends to it, the first address is whatever the client sent.
 
+## Maths
+
+With `HECKLE_MATHS = True`, comments can contain maths in TeX: `$…$` and `\(…\)` inline, `$$…$$` and `\[…\]` displayed. It is taken out of the text before Markdown runs, which would otherwise read its underscores, asterisks and backslashes as Markdown, and put back as `<span class="math-inline">\(…\)</span>` or `<span class="math-display">\[…\]</span>` (a `<div>` if it is a paragraph of its own), with its TeX escaped, for the site to typeset with [KaTeX](https://katex.org) or MathJax; the package typesets nothing itself. A single dollar sign opens maths only if a character other than a space follows it, and closes it only if one comes before it and no digit after it, as in [Pandoc](https://pandoc.org/MANUAL.html#math), so that "it costs $5 and $10" is not maths; `\$` is a dollar sign. Maths is not looked for in code.
+
+Each comment's HTML is kept from when it was saved, so after a change to `HECKLE_MATHS` (or to the rendering, in a new release), `manage.py heckle_render` renders every comment again (`--dry-run` counts the changes).
+
 ## Avatars
 
 The picture beside each comment is drawn from an HMAC (a hash keyed with the site's `SECRET_KEY`) of the commenter's email address, or of their name if they gave none. The same commenter always gets the same picture but, unlike a [Gravatar](https://gravatar.com)'s hash, the key reveals nothing about the address. `HECKLE_AVATAR` chooses the style:
@@ -99,6 +105,7 @@ It can also be the dotted path of a function that takes the key (32 bytes) and r
 | `HECKLE_MAX_FORM_AGE` | `86400` | The longest time, in seconds, for which a form can be sent back |
 | `HECKLE_TURNSTILE_SITE_KEY`, `HECKLE_TURNSTILE_SECRET_KEY` | `""` | Cloudflare Turnstile's keys; it is used if both are set |
 | `HECKLE_AVATAR` | `"lissajous"` | The style of picture (see "Avatars") |
+| `HECKLE_MATHS` | `False` | Whether maths in TeX is kept for the site to typeset (see "Maths") |
 
 ## Templates and styles
 

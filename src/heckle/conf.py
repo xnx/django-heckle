@@ -35,6 +35,9 @@ DEFAULTS = {
     "AVATAR": "lissajous",
     # How long the links in a moderator's email work, in days.
     "MODERATION_LINK_DAYS": 14,
+    # Whether maths ($…$, $$…$$, \(…\), \[…\]) is kept for the site to typeset
+    # (rendering.py), rather than read as Markdown.
+    "MATHS": False,
 }
 
 

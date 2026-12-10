@@ -30,6 +30,8 @@
 .heckle-body p { margin: 0.5rem 0; }
 .heckle-body pre { overflow-x: auto; padding: 0.75rem; border-radius: 0.375rem; background: var(--hk-surface); border: 1px solid var(--hk-line); }
 .heckle-body code { font-size: 0.9em; }
+.heckle-body blockquote { margin: 0.5rem 0; padding: 0.125rem 0 0.125rem 0.875rem; border-left: 3px solid var(--hk-line); color: var(--hk-muted); }
+.heckle-body .math-display { margin: 0.5rem 0; overflow-x: auto; overflow-y: hidden; }
 .heckle-reply { font-size: 0.875rem; }
 .heckle-field { margin: 0.75rem 0; }
 .heckle-field label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
