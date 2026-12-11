@@ -47,3 +47,8 @@
 .heckle-button-plain { background: transparent; color: var(--hk-accent); border-color: var(--hk-line); }
 .heckle-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
 .cf-turnstile { margin: 0.75rem 0; }
+.heckle-report-link { color: var(--hk-muted) !important; }
+.heckle-choices { border: 0; margin: 0.75rem 0; padding: 0; }
+.heckle-choices legend { font-weight: 600; margin-bottom: 0.25rem; padding: 0; }
+.heckle-choices .heckle-choice { display: flex; gap: 0.5rem; align-items: baseline; margin: 0.25rem 0; font-weight: normal; }
+.heckle-choices .heckle-choice input { width: auto; margin: 0; accent-color: var(--hk-accent); }

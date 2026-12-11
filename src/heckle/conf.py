@@ -35,6 +35,15 @@ DEFAULTS = {
     "AVATAR": "lissajous",
     # How long the links in a moderator's email work, in days.
     "MODERATION_LINK_DAYS": 14,
+    # Reports from this many logged-in users hide a comment until a moderator
+    # decides it; None never hides one.
+    "FLAGS_TO_HIDE": 3,
+    # Reports that each user may make per hour.
+    "FLAGS_PER_HOUR": 20,
+    # The dotted path of a function that takes a list of comments and gives
+    # {comment id: [badge, …]}, shown beside their authors' names (such as
+    # "Tutor"); none if empty.
+    "BADGES": "",
     # Whether maths ($…$, $$…$$, \(…\), \[…\]) is kept for the site to typeset
     # (rendering.py), rather than read as Markdown.
     "MATHS": False,

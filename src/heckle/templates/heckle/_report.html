@@ -1,0 +1,8 @@
+{% comment %}The form for reporting a comment (`reporting`) to the moderators, on its page (?report=<id>).{% endcomment %}<form class="heckle-form heckle-report" id="heckle-report" method="post" action="{{ report_action }}">
+  {% csrf_token %}
+  <h3>Report the comment by {{ reporting.name }} <a class="heckle-muted" href="{{ path }}#comment-{{ reporting.pk }}">(cancel)</a></h3>
+  <p class="heckle-help">The moderators are told, and decide whether it stays. Nobody else sees who reported it.</p>
+  {{ report_form.comment }}{{ report_form.next }}
+  {% include "heckle/_report_fields.html" with form=report_form %}
+  <button type="submit" class="heckle-button">Report it</button>
+</form>

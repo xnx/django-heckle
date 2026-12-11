@@ -34,3 +34,8 @@ class Topic(models.Model):
 def username(user):
     """A display name for HECKLE_DISPLAY_NAME's test."""
     return user.get_username()
+
+
+def badges(comments):
+    """HECKLE_BADGES in the tests that set it: Tutor for comments by "tutor"."""
+    return {c.pk: ["Tutor"] for c in comments if c.user and c.user.username == "tutor"}

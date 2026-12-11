@@ -82,4 +82,36 @@ class Comment(models.Model):
             )
         super().save(*args, **kwargs)
         if before is not None and before != self.status:
+            if self.status != Comment.Status.PENDING:  # decided: its reports are
+                self.flags.filter(resolved=False).update(resolved=True)
             signals.comment_moderated.send(sender=Comment, comment=self)
+
+
+class Flag(models.Model):
+    """A logged-in user's report of an approved comment to the moderators, which
+    is resolved when a moderator decides the comment (approves, rejects or marks it
+    as spam). Enough reports hide it until then (HECKLE_FLAGS_TO_HIDE)."""
+
+    class Reason(models.TextChoices):
+        SPAM = "spam", "Spam or advertising"
+        RUDE = "rude", "Rude or abusive"
+        OFF_TOPIC = "off-topic", "Off-topic"
+        OTHER = "other", "Something else"
+
+    comment = models.ForeignKey(Comment, on_delete=models.CASCADE, related_name="flags")
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="heckle_flags"
+    )
+    reason = models.CharField(max_length=20, choices=Reason.choices)
+    note = models.TextField(blank=True)
+    resolved = models.BooleanField(default=False)
+    created = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-created"]
+        constraints = [
+            models.UniqueConstraint(fields=["comment", "user"], name="heckle_one_flag")
+        ]
+
+    def __str__(self):
+        return f"{self.user} reported {self.comment_id}: {self.get_reason_display()}"

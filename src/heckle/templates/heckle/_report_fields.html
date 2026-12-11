@@ -1,0 +1,11 @@
+{% for error in form.non_field_errors %}<p class="heckle-error" role="alert">{{ error }}</p>{% endfor %}
+<fieldset class="heckle-choices">
+  <legend>{{ form.reason.label }}</legend>
+  {% for choice in form.reason %}<label class="heckle-choice">{{ choice.tag }} {{ choice.choice_label }}</label>{% endfor %}
+  {% for error in form.reason.errors %}<span class="heckle-error" role="alert">{{ error }}</span>{% endfor %}
+</fieldset>
+<p class="heckle-field">
+  <label for="{{ form.note.id_for_label }}">{{ form.note.label }}</label>
+  {{ form.note }}
+  {% for error in form.note.errors %}<span class="heckle-error" role="alert">{{ error }}</span>{% endfor %}
+</p>

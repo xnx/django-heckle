@@ -39,17 +39,17 @@ def form_age(token):
     return time.time() - float(when)
 
 
-def rate_limited(visitor):
-    """Counts this comment from the visitor (an address, or "user:<id>"); True once
-    over the limit for the hour. The address itself is not kept, only a hash of it,
-    in the cache."""
-    key = "heckle:" + hashlib.sha256(visitor.encode()).hexdigest()
+def rate_limited(visitor, kind="comment", per_hour=None):
+    """Counts this action (a comment, or a report) by the visitor (an address, or
+    "user:<id>"); True once over the limit for the hour (RATE_LIMIT_PER_HOUR, for
+    comments). The address itself is not kept, only a hash of it, in the cache."""
+    key = f"heckle:{kind}:" + hashlib.sha256(visitor.encode()).hexdigest()
     cache.add(key, 0, timeout=60 * 60)
     try:
         count = cache.incr(key)
     except ValueError:
         count = 1
-    return count > setting("RATE_LIMIT_PER_HOUR")
+    return count > (per_hour or setting("RATE_LIMIT_PER_HOUR"))
 
 
 def turnstile_enabled():

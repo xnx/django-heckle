@@ -10,6 +10,15 @@
   {% if done %}<p class="heckle-notice" role="status">The comment is now: {{ done }}.</p>{% endif %}
   <p class="heckle-muted">By {{ comment.name }}{% if comment.email %} ({{ comment.email }}){% endif %}, {{ comment.created|date:"j F Y, H:i" }}, on {% if target_url %}<a href="{{ target_url }}">{{ comment.target }}</a>{% else %}{{ comment.target }}{% endif %}{% if comment.parent %}, replying to {{ comment.parent.name }}{% endif %}. Now: {{ comment.get_status_display }}.</p>
   <div class="heckle-comment"><div class="heckle-body">{{ comment.body_html|safe }}</div></div>
+  {% with reports=comment.flags.all %}{% if reports %}
+  <h2>Reports</h2>
+  <ul class="heckle-list">
+    {% for flag in reports %}
+    <li class="heckle-comment"><span class="heckle-name">{{ flag.user.get_username }}</span>: {{ flag.get_reason_display }}{% if flag.resolved %} <span class="heckle-muted">(resolved)</span>{% endif %}{% if flag.note %}<div class="heckle-body">{{ flag.note|linebreaks }}</div>{% endif %}<span class="heckle-muted">{{ flag.created|date:"j F Y, H:i" }}</span></li>
+    {% endfor %}
+  </ul>
+  <p class="heckle-help">Approving the comment keeps it; any of the three buttons resolves its reports.</p>
+  {% endif %}{% endwith %}
   <form method="post" class="heckle-actions">
     {% csrf_token %}
     <button type="submit" name="action" value="approve" class="heckle-button">Approve</button>

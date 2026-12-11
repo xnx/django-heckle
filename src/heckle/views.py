@@ -1,10 +1,12 @@
+from django.contrib.auth.views import redirect_to_login
 from django.shortcuts import redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods, require_POST
 
-from . import signals
+from . import antispam, flags, signals
 from .avatars import avatar_key
 from .conf import need_login, setting
-from .forms import CommentForm
+from .forms import CommentForm, ReportForm
 from .models import Comment
 from .moderation import (
     comment_for_token,
@@ -93,4 +95,43 @@ def moderate(request, token):
             "target_url": target_url(comment.target, request),
             "done": done,
         },
+    )
+
+
+@require_POST
+def report_comment(request):
+    """A logged-in user's report of a comment, from the form on its page; then back
+    to the page (flags.py)."""
+    form = ReportForm(request.POST)
+    comment = flags.load_comment(request.POST.get("comment"))
+    if comment is None:
+        return render(request, "heckle/reported.html", {"gone": True}, status=400)
+    back = request.POST.get("next", "")
+    if not url_has_allowed_host_and_scheme(
+        back, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        back = object_url(comment.target, request) or "/"
+    back = back.split("#")[0].split("?")[0]
+    if not request.user.is_authenticated:
+        return redirect_to_login(f"{back}?report={comment.pk}#heckle-report")
+    if not flags.can_report(request.user, comment):
+        return redirect(f"{back}#comment-{comment.pk}")
+    if not form.is_valid() or antispam.rate_limited(
+        f"user:{request.user.pk}", kind="flag", per_hour=setting("FLAGS_PER_HOUR")
+    ):
+        if form.is_valid():
+            form.add_error(
+                None,
+                "You have reported a lot in the last hour. Please try again later.",
+            )
+        return render(
+            request,
+            "heckle/reported.html",
+            {"form": form, "comment": comment, "back": back},
+            status=400,
+        )
+    data = form.cleaned_data
+    flag = flags.report(request, comment, data["reason"], data["note"].strip())
+    return redirect(
+        f"{back}?heckle={'reported' if flag else 'already-reported'}#comments"
     )

@@ -1,0 +1,19 @@
+{% extends "heckle/page.html" %}{% load static %}
+{% block heckle_title %}Report a comment{% endblock %}
+{% block heckle_content %}
+<link rel="stylesheet" href="{% static 'heckle/heckle.css' %}">
+<div class="heckle">
+  <h1>Your report was not sent</h1>
+  {% if gone %}
+  <p>This comment can no longer be reported: it may have been removed already.</p>
+  {% else %}
+  <form class="heckle-form" method="post" action="{% url 'heckle:report' %}">
+    {% csrf_token %}
+    {{ form.comment }}{{ form.next }}
+    {% include "heckle/_report_fields.html" %}
+    <button type="submit" class="heckle-button">Report it</button>
+  </form>
+  <p><a href="{{ back }}#comment-{{ comment.pk }}">Back to the page</a></p>
+  {% endif %}
+</div>
+{% endblock %}

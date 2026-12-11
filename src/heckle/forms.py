@@ -5,7 +5,7 @@ from django.core.exceptions import ObjectDoesNotExist
 
 from . import antispam
 from .conf import comments_open, display_name, max_depth, need_login, setting
-from .models import Comment
+from .models import Comment, Flag
 
 TARGET_SALT = "heckle.target"
 LOOKS_LIKE_A_BOT = (
@@ -123,3 +123,19 @@ class CommentForm(forms.Form):
     def is_staff(self):
         user = getattr(self.request, "user", None)
         return bool(user and user.is_authenticated and user.is_staff)
+
+
+class ReportForm(forms.Form):
+    """A report of a comment (flags.py), from its page."""
+
+    comment = forms.CharField(widget=forms.HiddenInput)
+    next = forms.CharField(widget=forms.HiddenInput, required=False)
+    reason = forms.ChoiceField(
+        label="Why?", choices=Flag.Reason.choices, widget=forms.RadioSelect
+    )
+    note = forms.CharField(
+        label="Anything the moderators should know (optional)",
+        required=False,
+        max_length=500,
+        widget=forms.Textarea(attrs={"rows": 3}),
+    )
