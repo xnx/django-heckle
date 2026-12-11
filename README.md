@@ -58,6 +58,14 @@ Comments are also moderated in Django's admin and, on a Wagtail site, in Wagtail
 
 A reply is a comment with a parent. Replies go one level deep by default (replies to comments, but not to replies); `HECKLE_MAX_DEPTH` allows more. Only an approved comment can be replied to.
 
+## Reports
+
+A logged-in user can report an approved comment that is not theirs to the moderators, as spam, rude, off-topic or something else, with a note: *Report* under the comment opens a form on its page (`?report=<id>`), which names the comment in a signed token, so that only someone who could see a comment can report it. The moderators are emailed the report with the usual link to moderate the comment, whose page lists its reports. Reports from `HECKLE_FLAGS_TO_HIDE` users hide the comment until a moderator decides it (a comment by staff is never hidden); deciding it, from the link or in either admin, resolves its reports. Each user reports a comment once, and at most `HECKLE_FLAGS_PER_HOUR` comments an hour. In Wagtail's admin, *Comments* has *Reports* beside the comments.
+
+## Badges
+
+`HECKLE_BADGES` is the dotted path of a function that takes a list of comments and returns `{comment id: ["Tutor", …]}`, the badges shown beside their authors' names (beside *Author*, for staff). It is called once for all the comments on a page, so that it can look them up in one query.
+
 ## Defences against spam
 
 - A *honeypot*: a field hidden from people, which bots fill in.
@@ -106,10 +114,13 @@ It can also be the dotted path of a function that takes the key (32 bytes) and r
 | `HECKLE_TURNSTILE_SITE_KEY`, `HECKLE_TURNSTILE_SECRET_KEY` | `""` | Cloudflare Turnstile's keys; it is used if both are set |
 | `HECKLE_AVATAR` | `"lissajous"` | The style of picture (see "Avatars") |
 | `HECKLE_MATHS` | `False` | Whether maths in TeX is kept for the site to typeset (see "Maths") |
+| `HECKLE_FLAGS_TO_HIDE` | `3` | The users whose reports hide a comment until a moderator decides it; `None` for never |
+| `HECKLE_FLAGS_PER_HOUR` | `20` | The comments that each user may report per hour |
+| `HECKLE_BADGES` | `""` | The dotted path of a function that gives comments' badges (see "Badges") |
 
 ## Templates and styles
 
-The comments are drawn by `heckle/comments.html`, which includes `heckle/_comment.html` for each comment and `heckle/_form.html` for the form; the note under the form about what happens to an email address is `heckle/_privacy.html`. Any of these can be overridden, and `{% heckle_comments obj template="forum/posts.html" %}` draws an object's comments with another template, which is given the same context (`heckle.templatetags.heckle_tags.comments_context`). The pages of the app's own (a comment that could not be posted, and moderation) extend `heckle/page.html`, which by default is a page of its own. A site overrides it to put them inside its own pages:
+The comments are drawn by `heckle/comments.html`, which includes `heckle/_comment.html` for each comment, `heckle/_form.html` for the form and `heckle/_report.html` for a report; the note under the form about what happens to an email address is `heckle/_privacy.html`. Any of these can be overridden, and `{% heckle_comments obj template="forum/posts.html" %}` draws an object's comments with another template, which is given the same context (`heckle.templatetags.heckle_tags.comments_context`). The pages of the app's own (a comment that could not be posted, and moderation) extend `heckle/page.html`, which by default is a page of its own. A site overrides it to put them inside its own pages:
 
 ```django
 {% extends "base.html" %}

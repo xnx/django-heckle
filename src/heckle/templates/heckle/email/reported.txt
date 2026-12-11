@@ -1,0 +1,17 @@
+{% autoescape off %}{{ flag.user.get_username }} has reported a comment by {{ comment.name }} on "{{ target }}" as {{ flag.get_reason_display|lower }}{% if flag.note %}:
+
+{{ flag.note }}{% else %}.{% endif %}
+{% if count > 1 %}
+It has {{ count }} reports waiting.{% endif %}{% if comment.status == "pending" %}
+It is hidden until you decide it.{% endif %}
+
+The comment:
+
+{{ comment.body }}
+
+{{ target_url }}
+
+To keep it (approve it), reject it or mark it as spam, which resolves its reports
+(the link works for {{ days }} days):
+{{ moderate_url }}
+{% endautoescape %}

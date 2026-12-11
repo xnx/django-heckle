@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 (11 December 2026)
+
+- Reports: a logged-in user reports a comment to the moderators, from its page, with a reason and a note; the moderators are emailed, and enough reports hide it until they decide it (`HECKLE_FLAGS_TO_HIDE`, `HECKLE_FLAGS_PER_HOUR`; new model `Flag`, so migrate). Reports are listed on the moderation page, and in both admins.
+- `HECKLE_BADGES`: badges beside commenters' names, from a function of the site's.
+- `antispam.rate_limited` takes the kind of action and its limit.
+- Sites that copy `heckle/_comment.html` or `heckle/comments.html` should add *Report* and the badges (`comment.can_report`, `comment.badges`), the report form (`heckle/_report.html` when `reporting`), and the notices `reported` and `already-reported`.
+
 ## 0.3.0 (11 December 2026)
 
 - `HECKLE_MATHS`: maths in TeX (`$…$`, `$$…$$`, `\(…\)`, `\[…\]`) is kept from Markdown and given to the site to typeset, as `math-inline` and `math-display` elements.

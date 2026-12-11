@@ -6,12 +6,14 @@ from django.conf import settings
 from django.shortcuts import resolve_url
 from django.template.loader import get_template
 from django.urls import reverse
+from django.utils.module_loading import import_string
 from django.utils.safestring import mark_safe
 
+from .. import flags
 from ..antispam import issued, turnstile_enabled
 from ..avatars import avatar_svg
 from ..conf import comments_open, display_name, max_depth, need_login, setting
-from ..forms import CommentForm, sign_target
+from ..forms import CommentForm, ReportForm, sign_target
 from ..models import Comment
 
 register = template.Library()
@@ -49,16 +51,24 @@ def comments_context(request, obj):
         pk = int(query[name])
         return next((c for c in comments if c.pk == pk and allowed(c)), None)
 
+    user = getattr(request, "user", None)
+    if user is not None and not user.is_authenticated:
+        user = None
+    for comment in comments:
+        comment.can_report = flags.can_report(user, comment)
+        comment.badges = []
+    if setting("BADGES") and comments:
+        found = import_string(setting("BADGES"))(comments)
+        for comment in comments:
+            comment.badges = list(found.get(comment.pk, []))
     reply_to = wanted("reply", lambda c: c.can_reply)
     quoted = wanted("quote", lambda c: c.can_quote)
+    reporting = wanted("report", lambda c: c.can_report)
     initial = {"target": sign_target(obj), "issued": issued()}
     if reply_to:
         initial["parent"] = reply_to.pk
     if quoted:
         initial["body"] = quotation(quoted)
-    user = getattr(request, "user", None)
-    if user is not None and not user.is_authenticated:
-        user = None
     if user is not None:
         initial["name"] = display_name(user)
     form = CommentForm(initial=initial)
@@ -82,6 +92,16 @@ def comments_context(request, obj):
         "form": form,
         "reply_to": reply_to,
         "quoted": quoted,
+        "reporting": reporting,
+        "report_form": ReportForm(
+            initial={
+                "comment": flags.sign_comment(reporting),
+                "next": request.path if request is not None else "",
+            }
+        )
+        if reporting
+        else None,
+        "report_action": reverse("heckle:report"),
         "posted": query.get("heckle"),
         "action": reverse("heckle:post"),
         "path": request.path if request is not None else "",

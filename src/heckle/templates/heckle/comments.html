@@ -2,8 +2,11 @@
 <section class="heckle" id="comments" aria-labelledby="heckle-heading">
   <h2 id="heckle-heading">{% if count %}{{ count }} comment{{ count|pluralize }}{% else %}Comments{% endif %}</h2>
   {% if posted == "pending" %}<p class="heckle-notice" role="status">Thank you: your comment will appear once it has been approved.</p>
-  {% elif posted == "approved" %}<p class="heckle-notice" role="status">Your comment has been posted.</p>{% endif %}
+  {% elif posted == "approved" %}<p class="heckle-notice" role="status">Your comment has been posted.</p>
+  {% elif posted == "reported" %}<p class="heckle-notice" role="status">Thank you: the moderators have been told.</p>
+  {% elif posted == "already-reported" %}<p class="heckle-notice" role="status">You have reported that comment already.</p>{% endif %}
   {% if comments %}<ol class="heckle-list">{% for comment in comments %}{% include "heckle/_comment.html" %}{% endfor %}</ol>{% endif %}
+  {% if reporting %}{% include "heckle/_report.html" %}{% endif %}
   {% if not open %}<p class="heckle-muted">Comments are closed.</p>
   {% elif need_login and not user %}<p class="heckle-muted" id="heckle-form"><a href="{{ login_url }}">Log in</a> to comment.</p>
   {% else %}{% include "heckle/_form.html" %}{% endif %}
